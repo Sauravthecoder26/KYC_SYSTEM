@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>KYC Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f4f3ef; --surface: #ffffff; --surface2: #f9f8f5; --border: #e4e2da;
+  --text: #1a1917; --text2: #6b6960; --text3: #9b9890;
+  --accent: #2563eb; --accent-light: #eff3ff;
+  --green: #16a34a; --green-light: #f0fdf4;
+  --red: #dc2626; --red-light: #fef2f2;
+  --amber: #d97706; --amber-light: #fffbeb;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.12);
+  --sidebar-width: 220px;
+}
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+.app { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar { width: var(--sidebar-width); min-height: 100vh; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 200; transition: transform 0.25s ease; }
+.sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+.sidebar-logo h1 { font-size: 15px; font-weight: 600; }
+.sidebar-logo p { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+.nav-section { padding: 8px 16px 4px; font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: var(--text2); cursor: pointer; border-left: 2px solid transparent; transition: all 0.15s; font-size: 13px; font-weight: 500; }
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent-light); color: var(--accent); border-left-color: var(--accent); }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+/* MAIN */
+.main { margin-left: var(--sidebar-width); flex: 1; min-width: 0; }
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 100; }
+.topbar h2 { font-size: 15px; font-weight: 600; flex: 1; }
+.topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.hamburger { display: none; background: none; border: none; cursor: pointer; padding: 4px; font-size: 22px; color: var(--text); flex-shrink: 0; line-height: 1; }
+.sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 190; }
+.sidebar-overlay.active { display: block; }
+.content { padding: 20px; }
+
+/* CARDS */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.card-header h3 { font-size: 14px; font-weight: 600; }
+.card-body { padding: 16px; }
+
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+.stat-card .label { font-size: 10px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; }
+.stat-card .value { font-size: 24px; font-weight: 600; margin-top: 4px; }
+.stat-card.blue .value { color: var(--accent); }
+.stat-card.green .value { color: var(--green); }
+.stat-card.amber .value { color: var(--amber); }
+
+/* TABLES */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 480px; }
+th { padding: 9px 12px; text-align: left; font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); background: var(--surface2); white-space: nowrap; }
+td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+
+/* BADGES */
+.badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.badge-pending  { background: var(--amber-light); color: var(--amber); }
+.badge-approved { background: var(--green-light); color: var(--green); }
+.badge-rejected { background: var(--red-light);   color: var(--red); }
+
+/* BUTTONS */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid transparent; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+.btn-primary   { background: var(--accent); color:#fff; border-color: var(--accent); }
+.btn-primary:hover   { background: #1d4ed8; }
+.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn-secondary:hover { background: var(--surface2); }
+.btn-danger    { background: var(--red-light);   color: var(--red);   border-color: var(--red-light); }
+.btn-danger:hover    { background: #fee2e2; }
+.btn-success   { background: var(--green-light); color: var(--green); border-color: var(--green-light); }
+.btn-success:hover   { background: #dcfce7; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* FORMS */
+.form-group { margin-bottom: 14px; }
+.form-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 4px; }
+label .req { color: var(--red); }
+input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px; background: var(--surface); color: var(--text); transition: border-color 0.15s; -webkit-appearance: none; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+textarea { resize: vertical; min-height: 80px; }
+
+/* MODALS */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-md); width: 100%; max-width: 580px; max-height: 92vh; overflow-y: auto; }
+.modal-header { padding: 16px 20px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--surface); z-index: 10; }
+.modal-header h3 { font-size: 15px; font-weight: 600; }
+.modal-body { padding: 16px 20px; }
+.modal-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; position: sticky; bottom: 0; background: var(--surface); }
+.close-btn { width: 28px; height: 28px; border: none; background: none; cursor: pointer; border-radius: 6px; color: var(--text3); font-size: 18px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.close-btn:hover { background: var(--surface2); color: var(--text); }
+
+/* UPLOAD */
+.upload-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 28px 20px; text-align: center; cursor: pointer; transition: all 0.15s; background: var(--surface2); }
+.upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: var(--accent-light); }
+.upload-zone p { color: var(--text2); font-size: 13px; margin-top: 8px; }
+.upload-zone .icon { font-size: 28px; color: var(--text3); }
+
+/* MISC */
+.breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text3); margin-bottom: 16px; flex-wrap: wrap; }
+.breadcrumb a { color: var(--accent); text-decoration: none; cursor: pointer; }
+.breadcrumb a:hover { text-decoration: underline; }
+.progress-bar { background: var(--border); border-radius: 99px; height: 6px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.3s; }
+.progress-fill.green { background: var(--green); }
+.doc-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(240px,1fr)); gap: 12px; }
+.doc-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+.doc-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.doc-card-title { font-size: 13px; font-weight: 600; }
+.doc-card-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.doc-card-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.req-list { display: flex; flex-direction: column; gap: 8px; }
+.req-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: all 0.15s; }
+.req-item:hover { background: var(--surface2); }
+.req-item input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; }
+.req-item label { cursor: pointer; flex: 1; font-size: 13px; }
+.alert { padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
+.alert-info { background: var(--accent-light); color: var(--accent); border: 1px solid #bfdbfe; }
+.empty-state { text-align: center; padding: 48px 20px; color: var(--text3); }
+.empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+.empty-state p { font-size: 14px; margin-bottom: 14px; }
+#toast-container { position: fixed; top: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: var(--text); color: #fff; padding: 11px 16px; border-radius: 8px; font-size: 13px; box-shadow: var(--shadow-md); animation: slideIn 0.2s ease; max-width: 300px; }
+.toast.success { background: var(--green); }
+.toast.error   { background: var(--red); }
+.toast.warning { background: var(--amber); }
+@keyframes slideIn { from { transform:translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+.hidden { display: none !important; }
+.search-box { position: relative; }
+.search-box input { padding-left: 32px; }
+.search-box .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 14px; pointer-events: none; }
+.mono { font-family: 'DM Mono', monospace; font-size: 12px; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.detail-item .key { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; }
+.detail-item .val { font-size: 13px; margin-top: 2px; }
+.req-status-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }
+.req-status-row .doc-name { font-size: 13px; font-weight: 500; }
+.link { color: var(--accent); cursor: pointer; font-weight: 500; text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.empty-td { text-align: center; padding: 32px; color: var(--text3); }
+
+/* ── MOBILE ── */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); width: 240px; }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-md); }
+  .main { margin-left: 0; }
+  .hamburger { display: flex; }
+  .topbar { padding: 10px 14px; }
+  .topbar h2 { font-size: 14px; }
+  .topbar-actions .btn { padding: 7px 10px; font-size: 12px; }
+  .content { padding: 12px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-card .value { font-size: 20px; }
+  .form-row, .form-row-3 { grid-template-columns: 1fr; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .doc-grid { grid-template-columns: 1fr; }
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal { border-radius: 16px 16px 0 0; max-width: 100%; max-height: 95vh; }
+  #toast-container { left: 12px; right: 12px; top: 12px; }
+  .toast { max-width: 100%; }
+  .breadcrumb { font-size: 12px; }
+}
+@media (max-width: 400px) {
+  .stats-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <h1>🏛 KYC Manager</h1>
+      <p>Director KYC Platform</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item" data-page="dashboard" onclick="navigateTo('dashboard');closeSidebar()">
+        <span class="icon">📊</span> Dashboard
+      </div>
+      <div class="nav-section">Management</div>
+      <div class="nav-item" data-page="companies" onclick="navigateTo('companies');closeSidebar()">
+        <span class="icon">🏢</span> Companies
+      </div>
+      <div class="nav-section">Help</div>
+      <div class="nav-item" onclick="showHelp();closeSidebar()">
+        <span class="icon">❓</span> How to use
+      </div>
+    </nav>
+    <div style="padding:16px;border-top:1px solid var(--border)">
+      <div style="font-size:11px;color:var(--text3)">KYC Management System v1.0.0</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="openSidebar()">☰</button>
+      <h2 id="page-title">Dashboard</h2>
+      <div class="topbar-actions" id="topbar-actions"></div>
+    </div>
+    <div class="content" id="main-content">
+      <div style="text-align:center;padding:80px;color:var(--text3)">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────
+const API = window.location.origin + '/api';
+
+// ─── STATE ────────────────────────────────────────────────
+let currentPage = 'dashboard';
+let currentCompanyId = null;
+let currentDirectorId = null;
+
+// ─── SIDEBAR (MOBILE) ─────────────────────────────────────
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebar-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+window.addEventListener('resize', () => { if (window.innerWidth > 768) closeSidebar(); });
+
+// ─── INIT ─────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  navigateTo('dashboard');
+});
+
+// ─── NAVIGATION ───────────────────────────────────────────
+function navigateTo(page, id = null) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === page);
+  });
+  const actions = document.getElementById('topbar-actions');
+  const title   = document.getElementById('page-title');
+  actions.innerHTML = '';
+
+  if (page === 'dashboard') {
+    title.textContent = 'Dashboard';
+    renderDashboard();
+  } else if (page === 'companies') {
+    title.textContent = 'Companies';
+    actions.innerHTML = `<button class="btn btn-primary" onclick="openCompanyModal()">+ Add Company</button>`;
+    renderCompanies();
+  } else if (page === 'company-detail') {
+    currentCompanyId = id;
+    title.textContent = 'Company Details';
+    renderCompanyDetail(id);
+  } else if (page === 'director-detail') {
+    currentDirectorId = id;
+    title.textContent = 'Director KYC';
+    renderDirectorDetail(id);
+  }
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────
+async function renderDashboard() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="label">Companies</div><div class="value" id="stat-companies">—</div></div>
+      <div class="stat-card"><div class="label">Directors</div><div class="value" id="stat-directors">—</div></div>
+      <div class="stat-card amber"><div class="label">Pending KYC</div><div class="value" id="stat-pending">—</div></div>
+      <div class="stat-card green"><div class="label">Approved KYC</div><div class="value" id="stat-approved">—</div></div>
+      <div class="stat-card"><div class="label">Documents</div><div class="value" id="stat-docs">—</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Recent Companies</h3><button class="btn btn-secondary btn-sm" onclick="navigateTo('companies')">View all</button></div>
+      <div class="card-body" id="dash-table">Loading...</div>
+    </div>`;
+  loadStats();
+  const companies = await apiFetch('/companies');
+  const rows = companies.slice(0,5).map(c => `
+    <tr>
+      <td><a class="link" onclick="navigateTo('company-detail','${c.company_id}')">${c.company_name}</a></td>
+      <td class="mono">${c.cin_or_registration_no||'—'}</td>
+      <td>${c.contact_email||'—'}</td>
+      <td>${fmt(c.created_at)}</td>
+    </tr>`).join('') || `<tr><td colspan="4" class="empty-td">No companies yet</td></tr>`;
+  document.getElementById('dash-table').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Company</th><th>CIN</th><th>Email</th><th>Created</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+async function loadStats() {
+  try {
+    const s = await apiFetch('/stats');
+    document.getElementById('stat-companies').textContent = s.companies;
+    document.getElementById('stat-directors').textContent = s.directors;
+    document.getElementById('stat-pending').textContent   = s.pending;
+    document.getElementById('stat-approved').textContent  = s.approved;
+    document.getElementById('stat-docs').textContent      = s.documents;
+  } catch(e) {}
+}
+
+// ─── COMPANIES ────────────────────────────────────────────
+async function renderCompanies() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <h3>All Companies</h3>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="Search..." id="company-search" oninput="filterCompanies()" style="width:180px">
+        </div>
+      </div>
+      <div class="card-body" id="companies-table">Loading...</div>
+    </div>`;
+  await reloadCompaniesTable();
+}
+
+async function reloadCompaniesTable() {
+  const companies = await apiFetch('/companies');
+  window._allCompanies = companies;
+  renderCompaniesTable(companies);
+}
+
+function renderCompaniesTable(companies) {
+  const rows = companies.map(c => `
+    <tr>
+      <td><strong><a class="link" onclick="navigateTo('company-detail','${c.company_id}')">${c.company_name}</a></strong></td>
+      <td class="mono">${c.cin_or_registration_no||'—'}</td>
+      <td>${c.contact_email||'—'}</td>
+      <td>${fmt(c.created_at)}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm" onclick="openCompanyModal('${c.company_id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.company_id}','${esc(c.company_name)}')">Del</button>
+        </div>
+      </td>
+    </tr>`).join('') || `<tr><td colspan="5"><div class="empty-state"><div class="icon">🏢</div><p>No companies yet</p></div></td></tr>`;
+  document.getElementById('companies-table').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>CIN</th><th>Email</th><th>Created</th><th>Actions</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function filterCompanies() {
+  const q = document.getElementById('company-search').value.toLowerCase();
+  renderCompaniesTable((window._allCompanies||[]).filter(c =>
+    c.company_name.toLowerCase().includes(q) || (c.cin_or_registration_no||'').toLowerCase().includes(q)
+  ));
+}
+
+async function openCompanyModal(id=null) {
+  let data = {};
+  if (id) data = await apiFetch(`/companies/${id}`);
+  showModal('companyModal', `
+    <div class="modal-header">
+      <h3>${id?'Edit':'Add'} Company</h3>
+      <button class="close-btn" onclick="closeModal('companyModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Company Name <span class="req">*</span></label><input type="text" id="cm-name" value="${data.company_name||''}" placeholder="e.g. Acme Pvt Ltd"></div>
+      <div class="form-row">
+        <div class="form-group"><label>CIN / Registration No</label><input type="text" id="cm-cin" value="${data.cin_or_registration_no||''}"></div>
+        <div class="form-group"><label>Incorporation Date</label><input type="date" id="cm-inc" value="${data.incorporation_date||''}"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Contact Email</label><input type="email" id="cm-email" value="${data.contact_email||''}"></div>
+        <div class="form-group"><label>Contact Phone</label><input type="text" id="cm-phone" value="${data.contact_phone||''}"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('companyModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCompany('${id||''}')">Save</button>
+    </div>`);
+}
+
+async function saveCompany(id) {
+  const body = { company_name: val('cm-name'), cin_or_registration_no: val('cm-cin'), incorporation_date: val('cm-inc')||null, contact_email: val('cm-email'), contact_phone: val('cm-phone') };
+  if (!body.company_name) return toast('Company name is required','error');
+  try {
+    if (id) await apiFetch(`/companies/${id}`,'PUT',body);
+    else    await apiFetch('/companies','POST',body);
+    closeModal('companyModal');
+    toast(id?'Company updated':'Company created','success');
+    await reloadCompaniesTable(); loadStats();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function deleteCompany(id, name) {
+  if (!confirm(`Delete "${name}"? This deletes all directors and documents.`)) return;
+  await apiFetch(`/companies/${id}`,'DELETE');
+  toast('Deleted'); await reloadCompaniesTable(); loadStats();
+}
+
+// ─── COMPANY DETAIL ───────────────────────────────────────
+async function renderCompanyDetail(id) {
+  const [company, directors, requirements] = await Promise.all([
+    apiFetch(`/companies/${id}`),
+    apiFetch(`/companies/${id}/directors`),
+    apiFetch(`/companies/${id}/requirements`)
+  ]);
+  const approved = directors.filter(d => d.overall_status==='approved').length;
+  document.getElementById('topbar-actions').innerHTML = `
+    <button class="btn btn-secondary btn-sm" onclick="openReqModal('${id}')">⚙ Requirements</button>
+    <button class="btn btn-primary btn-sm" onclick="openDirectorModal(null,'${id}')">+ Director</button>`;
+  document.getElementById('main-content').innerHTML = `
+    <div class="breadcrumb"><a onclick="navigateTo('companies')">Companies</a> › <span>${company.company_name}</span></div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><h3>${company.company_name}</h3><button class="btn btn-secondary btn-sm" onclick="openCompanyModal('${id}')">Edit</button></div>
+      <div class="card-body">
+        <div class="detail-grid">
+          <div class="detail-item"><div class="key">CIN / Reg No</div><div class="val mono">${company.cin_or_registration_no||'—'}</div></div>
+          <div class="detail-item"><div class="key">Incorporated</div><div class="val">${company.incorporation_date||'—'}</div></div>
+          <div class="detail-item"><div class="key">Email</div><div class="val">${company.contact_email||'—'}</div></div>
+          <div class="detail-item"><div class="key">Phone</div><div class="val">${company.contact_phone||'—'}</div></div>
+        </div>
+        <div style="margin-top:14px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>KYC Completion</span><span>${approved}/${directors.length} approved</span></div>
+          <div class="progress-bar"><div class="progress-fill green" style="width:${directors.length?Math.round(approved/directors.length*100):0}%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <h3>Directors (${directors.length})</h3>
+        <div class="search-box"><span class="search-icon">🔍</span><input type="text" placeholder="Search..." id="dir-search" oninput="filterDirectors()" style="width:160px"></div>
+      </div>
+      <div id="directors-table" class="card-body">${renderDirectorsTable(directors)}</div>
+    </div>`;
+  window._allDirectors = directors;
+}
+
+function renderDirectorsTable(directors) {
+  if (!directors.length) return `<div class="empty-state"><div class="icon">👤</div><p>No directors yet</p><button class="btn btn-primary" onclick="openDirectorModal(null,'${currentCompanyId}')">Add Director</button></div>`;
+  const rows = directors.map(d => `
+    <tr>
+      <td><a class="link" onclick="navigateTo('director-detail','${d.director_id}')">${d.director_full_name}</a></td>
+      <td class="mono">${d.director_din}</td>
+      <td><span class="badge badge-${d.overall_status||'pending'}">${capitalize(d.overall_status||'pending')}</span></td>
+      <td>${(d.required_missing_cnt||0)>0?`<span style="color:var(--amber)">${d.required_missing_cnt} missing</span>`:'<span style="color:var(--green)">Complete</span>'}</td>
+      <td>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" onclick="navigateTo('director-detail','${d.director_id}')">KYC</button>
+          <button class="btn btn-secondary btn-sm" onclick="openDirectorModal('${d.director_id}','${currentCompanyId}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteDirector('${d.director_id}','${esc(d.director_full_name)}')">Del</button>
+        </div>
+      </td>
+    </tr>`).join('');
+  return `<div class="table-wrap"><table><thead><tr><th>Name</th><th>DIN</th><th>KYC Status</th><th>Docs</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function filterDirectors() {
+  const q = document.getElementById('dir-search').value.toLowerCase();
+  document.getElementById('directors-table').innerHTML = renderDirectorsTable(
+    (window._allDirectors||[]).filter(d => d.director_full_name.toLowerCase().includes(q) || d.director_din.toLowerCase().includes(q))
+  );
+}
+
+// ─── DIRECTOR MODAL ───────────────────────────────────────
+async function openDirectorModal(id=null, companyId) {
+  let data = {};
+  if (id) data = await apiFetch(`/directors/${id}`);
+  showModal('directorModal', `
+    <div class="modal-header"><h3>${id?'Edit':'Add'} Director</h3><button class="close-btn" onclick="closeModal('directorModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Full Name <span class="req">*</span></label><input type="text" id="dm-name" value="${data.director_full_name||''}" placeholder="Full legal name"></div>
+        <div class="form-group"><label>Father / Spouse Name</label><input type="text" id="dm-father" value="${data.father_or_spouse_name||''}"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>DIN <span class="req">*</span></label><input type="text" id="dm-din" value="${data.director_din||''}" placeholder="e.g. 00123456"></div>
+        <div class="form-group"><label>DIN Status</label><select id="dm-dins"><option value="">Select...</option>${['Approved','Deactivated','Surrendered','Disqualified'].map(s=>`<option ${data.din_status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Date of Birth</label><input type="date" id="dm-dob" value="${data.date_of_birth||''}"></div>
+        <div class="form-group"><label>Gender</label><select id="dm-gender"><option value="">Select...</option>${['Male','Female','Other'].map(g=>`<option ${data.gender===g?'selected':''}>${g}</option>`).join('')}</select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Nationality</label><input type="text" id="dm-nationality" value="${data.nationality||'Indian'}"></div>
+        <div class="form-group"><label>Country</label><input type="text" id="dm-country" value="${data.country||'India'}"></div>
+      </div>
+      <div class="form-group"><label>Address Line 1</label><input type="text" id="dm-addr1" value="${data.address_line1||''}"></div>
+      <div class="form-group"><label>Address Line 2</label><input type="text" id="dm-addr2" value="${data.address_line2||''}"></div>
+      <div class="form-row-3">
+        <div class="form-group"><label>City</label><input type="text" id="dm-city" value="${data.city||''}"></div>
+        <div class="form-group"><label>State</label><input type="text" id="dm-state" value="${data.state||''}"></div>
+        <div class="form-group"><label>Pincode</label><input type="text" id="dm-pincode" value="${data.pincode||''}"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('directorModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDirector('${id||''}','${companyId}')">Save</button>
+    </div>`);
+}
+
+async function saveDirector(id, companyId) {
+  const body = { company_id:companyId, director_full_name:val('dm-name'), father_or_spouse_name:val('dm-father'), director_din:val('dm-din'), din_status:val('dm-dins'), date_of_birth:val('dm-dob')||null, nationality:val('dm-nationality'), gender:val('dm-gender'), address_line1:val('dm-addr1'), address_line2:val('dm-addr2'), city:val('dm-city'), state:val('dm-state'), pincode:val('dm-pincode'), country:val('dm-country') };
+  if (!body.director_full_name) return toast('Name is required','error');
+  if (!body.director_din)       return toast('DIN is required','error');
+  try {
+    if (id) await apiFetch(`/directors/${id}`,'PUT',body);
+    else    await apiFetch('/directors','POST',body);
+    closeModal('directorModal');
+    toast(id?'Director updated':'Director added','success');
+    renderCompanyDetail(currentCompanyId); loadStats();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function deleteDirector(id, name) {
+  if (!confirm(`Delete "${name}"?`)) return;
+  await apiFetch(`/directors/${id}`,'DELETE');
+  toast('Deleted'); renderCompanyDetail(currentCompanyId); loadStats();
+}
+
+// ─── KYC REQUIREMENTS ─────────────────────────────────────
+async function openReqModal(companyId) {
+  const [allTypes, existing] = await Promise.all([apiFetch('/document-types'), apiFetch(`/companies/${companyId}/requirements`)]);
+  const existingCodes = existing.map(r => r.document_type_code);
+  showModal('reqModal', `
+    <div class="modal-header"><h3>KYC Requirements</h3><button class="close-btn" onclick="closeModal('reqModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="alert alert-info">Select document types required for this company's directors.</div>
+      <div class="req-list">
+        ${allTypes.map(t => `<div class="req-item"><input type="checkbox" id="req-${t.document_type_code}" value="${t.document_type_code}" ${existingCodes.includes(t.document_type_code)?'checked':''}><label for="req-${t.document_type_code}">${t.document_type_name}</label></div>`).join('')}
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('reqModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRequirements('${companyId}')">Save</button>
+    </div>`);
+}
+
+async function saveRequirements(companyId) {
+  const checked = document.querySelectorAll('#reqModal input[type=checkbox]:checked');
+  const requirements = Array.from(checked).map(cb => ({ code: cb.value, is_mandatory: true }));
+  await apiFetch(`/companies/${companyId}/requirements`,'POST',requirements);
+  closeModal('reqModal'); toast('Requirements saved','success');
+}
+
+// ─── DIRECTOR DETAIL ──────────────────────────────────────
+async function renderDirectorDetail(directorId) {
+  const [director, documents, summary, audit] = await Promise.all([
+    apiFetch(`/directors/${directorId}`),
+    apiFetch(`/directors/${directorId}/documents`),
+    apiFetch(`/directors/${directorId}/summary`),
+    apiFetch(`/directors/${directorId}/audit`)
+  ]);
+  document.getElementById('topbar-actions').innerHTML = `<button class="btn btn-primary btn-sm" onclick="openUploadModal('${directorId}')">+ Upload</button>`;
+  document.getElementById('main-content').innerHTML = `
+    <div class="breadcrumb"><a onclick="navigateTo('companies')">Companies</a> › <a onclick="navigateTo('company-detail','${director.company_id}')">${director.company_name}</a> › <span>${director.director_full_name}</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="card">
+        <div class="card-header"><h3>Director Info</h3><button class="btn btn-secondary btn-sm" onclick="openDirectorModal('${directorId}','${director.company_id}')">Edit</button></div>
+        <div class="card-body">
+          <div class="detail-grid">
+            <div class="detail-item"><div class="key">Full Name</div><div class="val">${director.director_full_name}</div></div>
+            <div class="detail-item"><div class="key">DIN</div><div class="val mono">${director.director_din}</div></div>
+            <div class="detail-item"><div class="key">DIN Status</div><div class="val">${director.din_status||'—'}</div></div>
+            <div class="detail-item"><div class="key">DOB</div><div class="val">${director.date_of_birth||'—'}</div></div>
+            <div class="detail-item"><div class="key">Gender</div><div class="val">${director.gender||'—'}</div></div>
+            <div class="detail-item"><div class="key">Nationality</div><div class="val">${director.nationality||'—'}</div></div>
+            <div class="detail-item"><div class="key">Father/Spouse</div><div class="val">${director.father_or_spouse_name||'—'}</div></div>
+            <div class="detail-item"><div class="key">City</div><div class="val">${director.city||'—'}${director.state?', '+director.state:''}</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>KYC Summary</h3></div>
+        <div class="card-body">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+            <div style="font-size:32px">${summary.summary.overall_status==='approved'?'✅':summary.summary.overall_status==='rejected'?'❌':'⏳'}</div>
+            <div>
+              <div style="font-weight:600;font-size:15px">${capitalize(summary.summary.overall_status)}</div>
+              <div style="font-size:12px;color:var(--text3)">${summary.summary.required_missing_cnt} required doc(s) pending</div>
+            </div>
+          </div>
+          <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Checklist</div>
+          ${summary.requirements.length ? summary.requirements.map(r => `
+            <div class="req-status-row">
+              <div><div class="doc-name">${r.document_type_name}</div><div style="font-size:11px;color:var(--text3)">${r.is_mandatory?'Mandatory':'Optional'}</div></div>
+              <span>${r.fulfilled?'✅':'❌'}</span>
+            </div>`).join('') : '<p style="color:var(--text3);font-size:13px">No requirements configured. Go to company → KYC Requirements to set them.</p>'}
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><h3>KYC Documents (${documents.length})</h3><button class="btn btn-primary btn-sm" onclick="openUploadModal('${directorId}')">+ Upload</button></div>
+      <div class="card-body">
+        ${documents.length===0 ? `<div class="empty-state"><div class="icon">📄</div><p>No documents yet</p><button class="btn btn-primary" onclick="openUploadModal('${directorId}')">Upload First Document</button></div>` :
+        `<div class="doc-grid">${documents.map(d => docCard(d)).join('')}</div>`}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Audit Log</h3></div>
+      <div class="card-body">
+        ${audit.length===0 ? '<p style="color:var(--text3);font-size:13px">No activity yet</p>' : `
+        <div class="table-wrap"><table>
+          <thead><tr><th>Action</th><th>Remarks</th><th>By</th><th>Time</th></tr></thead>
+          <tbody>${audit.map(a => `<tr>
+            <td><span class="badge badge-${a.action==='approved'?'approved':a.action==='rejected'?'rejected':'pending'}">${capitalize(a.action)}</span></td>
+            <td>${a.remarks||'—'}</td><td>${a.performed_by||'—'}</td><td>${fmt(a.performed_at)}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>`}
+      </div>
+    </div>`;
+
+  // Fix mobile stacking for the 2-col grid
+  const grid = document.querySelector('#main-content > div[style*="grid-template-columns:1fr 1fr"]');
+  if (grid && window.innerWidth <= 768) {
+    grid.style.gridTemplateColumns = '1fr';
+  }
+}
+
+function docCard(d) {
+  const isImage = d.mime_type && d.mime_type.startsWith('image/');
+  const isPdf   = d.mime_type === 'application/pdf';
+  return `
+    <div class="doc-card">
+      <div class="doc-card-header">
+        <div>
+          <div class="doc-card-title">${d.document_type_name}</div>
+          <div class="doc-card-meta">${d.uploaded_filename||'file'} · ${fmtSize(d.file_size_bytes)}</div>
+          ${d.document_number?`<div class="doc-card-meta mono">No: ${d.document_number}</div>`:''}
+        </div>
+        <span class="badge badge-${d.status}">${capitalize(d.status)}</span>
+      </div>
+      ${isImage?`<img src="${d.upload_file_url}" style="width:100%;border-radius:6px;max-height:120px;object-fit:cover;margin-bottom:8px;cursor:pointer" onclick="window.open('${d.upload_file_url}')">` : ''}
+      ${isPdf?`<div style="background:var(--surface2);border-radius:6px;padding:10px;text-align:center;margin-bottom:8px;cursor:pointer;font-size:12px;color:var(--text3)" onclick="window.open('${d.upload_file_url}')">📄 View PDF</div>` : ''}
+      <div class="doc-card-actions">
+        ${d.status!=='approved'?`<button class="btn btn-success btn-sm" onclick="updateDocStatus('${d.kyc_document_id}','approved')">Approve</button>`:''}
+        ${d.status!=='rejected'?`<button class="btn btn-danger btn-sm" onclick="updateDocStatus('${d.kyc_document_id}','rejected')">Reject</button>`:''}
+        ${d.status!=='pending'?`<button class="btn btn-secondary btn-sm" onclick="updateDocStatus('${d.kyc_document_id}','pending')">Reset</button>`:''}
+        <button class="btn btn-secondary btn-sm" onclick="window.open('${d.upload_file_url}')">View</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteDoc('${d.kyc_document_id}')">Del</button>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px">${fmt(d.created_at)}</div>
+    </div>`;
+}
+
+async function updateDocStatus(docId, status) {
+  const remarks = status==='rejected' ? prompt('Reason for rejection (optional):') : null;
+  await apiFetch(`/documents/${docId}/status?status=${status}${remarks?'&remarks='+encodeURIComponent(remarks):''}`, 'PUT');
+  toast(`Document ${status}`, status==='approved'?'success':'warning');
+  renderDirectorDetail(currentDirectorId);
+}
+
+async function deleteDoc(docId) {
+  if (!confirm('Delete this document?')) return;
+  await apiFetch(`/documents/${docId}`,'DELETE');
+  toast('Deleted'); renderDirectorDetail(currentDirectorId);
+}
+
+// ─── UPLOAD MODAL ─────────────────────────────────────────
+async function openUploadModal(directorId) {
+  const types = await apiFetch('/document-types');
+  showModal('uploadModal', `
+    <div class="modal-header"><h3>Upload Document</h3><button class="close-btn" onclick="closeModal('uploadModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Document Type <span class="req">*</span></label>
+        <select id="up-type"><option value="">Select type...</option>${types.map(t=>`<option value="${t.document_type_code}">${t.document_type_name}</option>`).join('')}</select>
+      </div>
+      <div class="form-group"><label>Document Number</label><input type="text" id="up-number" placeholder="PAN / Aadhaar / Passport No etc."></div>
+      <div class="form-row">
+        <div class="form-group"><label>Issue Date</label><input type="date" id="up-issue"></div>
+        <div class="form-group"><label>Expiry Date</label><input type="date" id="up-expiry"></div>
+      </div>
+      <div class="form-group"><label>File <span class="req">*</span></label>
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('up-file').click()"
+          ondragover="event.preventDefault();this.classList.add('dragover')"
+          ondragleave="this.classList.remove('dragover')"
+          ondrop="handleDrop(event)">
+          <div class="icon">📤</div>
+          <p id="upload-zone-text">Tap to select file<br><small style="color:var(--text3)">PDF, JPG, PNG · Max 10MB</small></p>
+        </div>
+        <input type="file" id="up-file" style="display:none" accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="handleFileSelect(this)">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('uploadModal')">Cancel</button>
+      <button class="btn btn-primary" id="upload-btn" onclick="uploadDocument('${directorId}')">Upload</button>
+    </div>`);
+}
+
+function handleFileSelect(input) {
+  const file = input.files[0];
+  if (file) document.getElementById('upload-zone-text').innerHTML = `<strong>${file.name}</strong><br><small>${fmtSize(file.size)}</small>`;
+}
+function handleDrop(event) {
+  event.preventDefault();
+  document.getElementById('upload-zone').classList.remove('dragover');
+  const file = event.dataTransfer.files[0];
+  if (file) {
+    const dt = new DataTransfer(); dt.items.add(file);
+    document.getElementById('up-file').files = dt.files;
+    document.getElementById('upload-zone-text').innerHTML = `<strong>${file.name}</strong><br><small>${fmtSize(file.size)}</small>`;
+  }
+}
+
+async function uploadDocument(directorId) {
+  const type = val('up-type'), file = document.getElementById('up-file').files[0];
+  if (!type) return toast('Select document type','error');
+  if (!file) return toast('Select a file','error');
+  const btn = document.getElementById('upload-btn');
+  btn.disabled = true; btn.textContent = 'Uploading...';
+  const fd = new FormData();
+  fd.append('document_type_code', type);
+  fd.append('document_number', val('up-number'));
+  fd.append('issue_date', val('up-issue'));
+  fd.append('expiry_date', val('up-expiry'));
+  fd.append('file', file);
+  try {
+    await fetch(`${API}/directors/${directorId}/documents`, { method:'POST', body:fd });
+    closeModal('uploadModal'); toast('Document uploaded','success');
+    renderDirectorDetail(currentDirectorId);
+  } catch(e) { toast('Upload failed','error'); btn.disabled=false; btn.textContent='Upload'; }
+}
+
+// ─── HELP ─────────────────────────────────────────────────
+function showHelp() {
+  showModal('helpModal', `
+    <div class="modal-header"><h3>How to Use</h3><button class="close-btn" onclick="closeModal('helpModal')">✕</button></div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${[['1. Add a Company','Companies → Add Company → fill in details.'],
+           ['2. Set KYC Requirements','Open company → KYC Requirements → select mandatory docs.'],
+           ['3. Add Directors','Inside company → Add Director → fill DIN and details.'],
+           ['4. Upload Documents','View KYC on a director → Upload → select type and file.'],
+           ['5. Approve / Reject','Click Approve or Reject on each document card.'],
+           ['6. Track Status','KYC Summary shows checklist and overall status.']
+        ].map(([t,d])=>`<div style="padding:12px;background:var(--surface2);border-radius:8px"><div style="font-weight:600;color:var(--accent);font-size:13px;margin-bottom:3px">${t}</div><div style="font-size:13px;color:var(--text2)">${d}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('helpModal')">Got it</button></div>`);
+}
+
+// ─── HELPERS ──────────────────────────────────────────────
+async function apiFetch(path, method='GET', body=null) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({detail:'Request failed'}));
+    throw new Error(err.detail||'Request failed');
+  }
+  return res.json();
+}
+
+function showModal(id, html) {
+  let el = document.getElementById(id);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = id; el.className = 'modal-overlay';
+    document.body.appendChild(el);
+    el.addEventListener('click', e => { if (e.target===el) closeModal(id); });
+  }
+  el.innerHTML = `<div class="modal">${html}</div>`;
+  el.style.display = 'flex';
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'none';
+}
+
+function toast(msg, type='') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`; t.textContent = msg;
+  c.appendChild(t); setTimeout(() => t.remove(), 3000);
+}
+
+function val(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+function fmt(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleString('en-IN', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+function fmtSize(b) {
+  if (!b) return '';
+  if (b<1024) return b+' B';
+  if (b<1048576) return (b/1024).toFixed(1)+' KB';
+  return (b/1048576).toFixed(1)+' MB';
+}
+
+function capitalize(s) { return s ? s.charAt(0).toUpperCase()+s.slice(1) : ''; }
+function esc(s) { return (s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>
